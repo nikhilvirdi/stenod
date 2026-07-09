@@ -138,12 +138,12 @@ Update this table as work progresses. Status values: `Not Started`, `In Progress
 | 7.3 | `stenod status` | 7.2 | Verified |
 | 7.4 | Crash recovery validation | 7.2 | Blocked (Requires Unix host) |
 | 8.1 | Token counting integration | 1.6 | Verified |
-| 8.2 | Utility score calculation | 3.2 | Not Started |
-| 8.3 | Causal centrality (in/out-degree) | 1.6 | Not Started |
-| 8.4 | Greedy-by-ratio packing | 8.1, 8.2, 8.3 | Not Started |
-| 8.5 | Local improvement pass | 8.4 | Not Started |
-| 8.6 | U-shaped output structuring | 8.5 | Not Started |
-| 8.7 | "Next Actions" block generation | 8.6, 3.1 | Not Started |
+| 8.2 | Utility score calculation | 3.2 | Verified |
+| 8.3 | Causal centrality (in/out-degree) | 1.6 | Verified |
+| 8.4 | Greedy-by-ratio packing | 8.1, 8.2, 8.3 | Verified |
+| 8.5 | Local improvement pass | 8.4 | Verified |
+| 8.6 | U-shaped output structuring | 8.5 | Verified |
+| 8.7 | "Next Actions" block generation | 8.6, 3.1 | Built (unverified) |
 | 8.8 | Compiler correctness/determinism tests | 8.7 | Not Started |
 | 9.1 | Clipboard delivery | 8.8 | Not Started |
 | 9.2 | `manifest_log` write on handoff | 9.1 | Not Started |
