@@ -1,3 +1,5 @@
+<img width="1280" height="640" alt="stenod (1)" src="https://github.com/user-attachments/assets/d8d87268-9e90-4932-8bd1-27ccf695a02e" />
+
 # Stenod
 
 ## The Problem
