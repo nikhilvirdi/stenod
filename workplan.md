@@ -89,6 +89,7 @@ Stated once here â€” phases reference this table rather than re-specifying, so t
 | Certificate generation (opt-in tier) | `node-forge` | 1.4.0 |
 | AST parsing | `web-tree-sitter` | 0.26.10 |
 | JS/TS grammars | `tree-sitter-javascript`, `tree-sitter-typescript` | 0.25.0 / 0.23.2 |
+| MCP server library | `@modelcontextprotocol/sdk` | 1.29.0 |
 | Linting / formatting | `eslint` + `@typescript-eslint`, `prettier` | latest at implementation time |
 
 All versions confirmed to exist on the npm registry at planning time (July 2026). Re-verify current versions at implementation time â€” don't assume these exact patch versions are still current, just that these are the correct packages.
@@ -120,7 +121,7 @@ Update this table as work progresses. Status values: `Not Started`, `In Progress
 | 3.3 | LWW conflict resolution | 3.1 | Verified |
 | 3.4 | Time-windowed rejection logic | 3.1 | Verified |
 | 3.5 | Anti-rot timeout logic | 3.1 | Verified |
-| 4.1 | chokidar watcher + ignore-list | 2.3, 3.1 | Verified — regression fixed (.stenod/ self-watch bug) |
+| 4.1 | chokidar watcher + ignore-list | 2.3, 3.1 | Verified ï¿½ regression fixed (.stenod/ self-watch bug) |
 | 4.2 | web-tree-sitter integration (JS/TS) | 4.1 | Verified |
 | 4.3 | Constraint comment syntax parser | 4.2 | Verified |
 | 4.4 | `FILE_STATE` node creation + graph write | 4.2, 3.1 | Verified |
@@ -134,7 +135,7 @@ Update this table as work progresses. Status values: `Not Started`, `In Progress
 | 6.2 | Backpressure/overflow disk-spill handling | 6.1 | Verified |
 | 6.3 | Burst-load integration test | 6.2 | Verified |
 | 7.1 | `stenod init` (sandbox + token + service unit) | 2.2 | Verified |
-| 7.2 | `stenod start` / `stenod stop` | 6.3, 7.1 | Verified — daemon is fs-only pending Gap 3 (regression fixed) |
+| 7.2 | `stenod start` / `stenod stop` | 6.3, 7.1 | Verified ï¿½ daemon is fs-only pending Gap 3 (regression fixed) |
 | 7.3 | `stenod status` | 7.2 | Verified |
 | 7.4 | Crash recovery validation | 7.2 | Blocked (Requires Unix host) |
 | 8.1 | Token counting integration | 1.6 | Verified |
@@ -155,13 +156,13 @@ Update this table as work progresses. Status values: `Not Started`, `In Progress
 | 10.4 | Wire `stenod handoff` (+worked/failed) | 10.3, 9.3 | Verified |
 | 10.5 | Wire `stenod reject --since` | 10.4, 3.4 | Verified |
 | 10.6 | Wire `stenod anchor` | 10.4 | Verified |
-| 10.7 | Full end-to-end integration test | 10.6 | Verified — Gap 4 fixed at root cause, re-verified |
+| 10.7 | Full end-to-end integration test | 10.6 | Verified ï¿½ Gap 4 fixed at root cause, re-verified |
 | 11.1 | Identifier extraction utility | 10.7 | Verified |
 | 11.2 | Exact-identifier recall calculator | 11.1 | Verified |
-| 11.3 | Dev-only evaluation harness script | 11.2 | Not Started |
-| 12.1 | Local CA generation + trust store install | 10.7 | Not Started |
-| 12.2 | Local HTTPS proxy + provider allowlist | 12.1 | Not Started |
-| 12.3 | SSE `.tee()` + `PROVIDER_CAPTURE` node creation | 12.2 | Not Started |
+| 11.3 | Dev-only evaluation harness script | 11.2 | Verified |
+| 12.1 | Local CA generation + trust store install | 10.7 | Verified â€” Linux real NSS execution confirmed via CI #63 (commit c4405db), both scratch-DB install/verify tests passed for real on ubuntu-latest. macOS trust-store behavior remains unverified by any automated system in this pipeline (deliberate ubuntu-only CI design); manual verification on a real Mac deferred to Phase 12.5. |
+| 12.2 | Local HTTPS proxy + provider allowlist | 12.1 | Verified â€” mockttp-based two-layer enforcement (TLS-layer tlsInterceptOnly + application-layer hostname check), verified via real CONNECT/TLS handshake tests, not plain HTTP. 3/3 new tests + full suite (398 passed, 2 skipped, 55/55 files) confirmed locally by Supervisor. Not yet wired into enable-network-capture (Phase 12.4). |
+| 12.3 | SSE `.tee()` + `PROVIDER_CAPTURE` node creation | 12.2 | Verified â€” mockttp's own architecture supplies the tee (untouched `thenPassThrough` caller path + separate passive `response` event to the daemon, correlated against Phase 12.2's `getCapturedRequests()` allowlist record); proxy.ts untouched. 6/6 new tests (byte-identical passthrough via Buffer.equals(), PROVIDER_CAPTURE node creation scoped to allowlisted domains only, FSM-state-unchanged) + full src/network suite (26 passed, 2 skipped, 4/4 files) confirmed locally by Supervisor; independently cold-reviewed and cross-checked by Antigravity. |
 | 12.4 | Wire `stenod enable-network-capture` | 12.3 | Not Started |
 | 12.5 | Wire `stenod disable-network-capture` + uninstall test | 12.4 | Not Started |
 | 13.1 | MCP resource exposure of handoff | 10.7 | Not Started |
