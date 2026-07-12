@@ -138,6 +138,7 @@ Update this table as work progresses. Status values: `Not Started`, `In Progress
 | 7.2 | `stenod start` / `stenod stop` | 6.3, 7.1 | Verified � daemon is fs-only pending Gap 3 (regression fixed) |
 | 7.3 | `stenod status` | 7.2 | Verified |
 | 7.4 | Crash recovery validation | 7.2 | Blocked (Requires Unix host) |
+| 7.5 | Wire terminal capture + IPC auth into the daemon | 7.2, 2.3, 5.3 | Not Started |
 | 8.1 | Token counting integration | 1.6 | Verified |
 | 8.2 | Utility score calculation | 3.2 | Verified |
 | 8.3 | Causal centrality (in/out-degree) | 1.6 | Verified |
@@ -161,11 +162,11 @@ Update this table as work progresses. Status values: `Not Started`, `In Progress
 | 11.1 | Identifier extraction utility | 10.7 | Verified |
 | 11.2 | Exact-identifier recall calculator | 11.1 | Verified |
 | 11.3 | Dev-only evaluation harness script | 11.2 | Verified |
-| 12.1 | Local CA generation + trust store install | 10.7 | Verified — Linux real NSS execution confirmed via CI #63 (commit c4405db), both scratch-DB install/verify tests passed for real on ubuntu-latest. macOS trust-store behavior remains unverified by any automated system in this pipeline (deliberate ubuntu-only CI design); manual verification on a real Mac deferred to Phase 12.5. |
+| 12.1 | Local CA generation + trust store install | 10.7 | Verified — Linux real NSS execution confirmed via CI #63 (commit c4405db) for install/verify, and CI #75 (commit 45da139) for the newer uninstall path (buildUninstallCommand/uninstallTrustStore, added for Phase 12.5). Both scratch-DB test suites pass for real on ubuntu-latest. macOS trust-store behavior (install, verify, and uninstall) remains unverified by any automated system in this pipeline (deliberate ubuntu-only CI design); manual verification on a real Mac deferred to Phase 12.5. |
 | 12.2 | Local HTTPS proxy + provider allowlist | 12.1 | Verified — mockttp-based two-layer enforcement (TLS-layer tlsInterceptOnly + application-layer hostname check), verified via real CONNECT/TLS handshake tests, not plain HTTP. 3/3 new tests + full suite (398 passed, 2 skipped, 55/55 files) confirmed locally by Supervisor. Not yet wired into enable-network-capture (Phase 12.4). |
 | 12.3 | SSE `.tee()` + `PROVIDER_CAPTURE` node creation | 12.2 | Verified — mockttp's own architecture supplies the tee (untouched `thenPassThrough` caller path + separate passive `response` event to the daemon, correlated against Phase 12.2's `getCapturedRequests()` allowlist record); proxy.ts untouched. 6/6 new tests (byte-identical passthrough via Buffer.equals(), PROVIDER_CAPTURE node creation scoped to allowlisted domains only, FSM-state-unchanged) + full src/network suite (26 passed, 2 skipped, 4/4 files) confirmed locally by Supervisor; independently cold-reviewed and cross-checked by Antigravity. |
 | 12.4 | Wire `stenod enable-network-capture` | 12.3 | Verified — src/network/enable-capture.ts orchestrates 12.1 (generateRootCa/persistRootCa/installTrustStore) → 12.2 (createProviderCaptureProxy/start) → 12.3 (attachProviderCapture) in correct sequence with real types (no mismatches). Clear user explanation shown before acting. Fixed a genuine DB-connection-leak bug found during testing (try/catch closes DB + stops proxy on any failure). NOT wired into init/start. ca.ts/trust-store.ts/proxy.ts/provider-capture.ts confirmed untouched; program.ts changes confirmed additive only. Independently cross-reviewed by Antigravity (code-level PASS on all 6 checkable items, sandbox-limited on execution) + Supervisor's own local test run: 58/58 files, 416 passed, 2 skipped, 0 failed, src/cli/e2e.test.ts (Phase 10.7) individually reconfirmed passing. |
-| 12.5 | Wire `stenod disable-network-capture` + uninstall test | 12.4 | Not Started |
+| 12.5 | Wire `stenod disable-network-capture` + uninstall test | 12.4 | Verified — disableNetworkCapture() correctly sequences uninstallTrustStore() → verifyTrustStoreInstall() (OS-level confirmation) → conditional rmSync of .stenod/ca/, only on confirmed removal (never discards the CA from disk unless the OS genuinely no longer trusts it). Fresh enable→disable→enable cycle test passes cleanly. ca.ts/proxy.ts/provider-capture.ts/enable-capture.ts confirmed untouched; program.ts additions confirmed additive only. vi.clearAllMocks() fix correctly present in this phase's own test file (Phase 12.4's test file still has the same latent gap, flagged for a future separate cleanup pass). Independently cold-reviewed by Antigravity (all 5 checkable items PASS) + Supervisor's own local run: 59 files, 426 passed, 3 skipped, 0 failed, including src/cli/disable-network-capture.test.ts (6/6) and src/cli/e2e.test.ts (Phase 10.7). |
 | 13.1 | MCP resource exposure of handoff | 10.7 | Verified — src/mcp/server.ts exposes stenod://handoff/manifest via McpServer/StdioServerTransport, calling the real compileManifest() pipeline (Phase 8.9/8.10) and writeManifestLogEntry (Phase 9.2), not a stub. Clipboard delivery (Phase 9.1) confirmed byte-for-byte unchanged; program.ts's mcp command is purely additive. Manifest content confirmed genuine post-Phase 8.10 (CONSTRAINT node's real text verified present, not just metadata). @modelcontextprotocol/sdk correctly declared/used, pre-authorized in Locked Technology Decisions. Independently verified by Claude Code (roles reversed — Antigravity was implementer): all six checklist items PASS with direct code/test evidence, not self-report. Committed as 470c2db. |
 | 14.1 | `SECURITY.md` | 12.5 | Not Started |
 | 14.2 | Final README pass | 14.1 | Not Started |
@@ -559,6 +560,54 @@ Update this table as work progresses. Status values: `Not Started`, `In Progress
 - **Done when:**
   - [ ] Force-killing the daemon process results in automatic restart within a reasonable window
 - **Verify:** manual test: `kill -9` the daemon, confirm it comes back.
+
+#### Phase 7.5 — Wire Terminal Capture + IPC Auth into the Daemon
+- **Depends on:** 7.2, 2.3, 5.3
+- **SSOT ref:** §6.1 ("Default tier: filesystem + terminal"), §5
+  ("stenod start | Start the ingestion daemon (default tier: filesystem
+  + terminal)")
+- **Context:** Phase 7.2's original regression note ("Gap 3") deferred
+  wiring real terminal input into a backgrounded daemon's own PTY,
+  since no IPC bridge existed yet from an interactive terminal to a
+  detached process. Phase 2.3 built and Verified a real IPC scaffold
+  with token enforcement specifically for this kind of bridge, but
+  nothing in startDaemon() has ever invoked createIpcServer(), and
+  nothing feeds real terminal input to a backgrounded daemon's capture
+  track through it. This phase closes both gaps together, since the
+  IPC layer is precisely the missing bridge Gap 3 was waiting on.
+- **Build:** wire startDaemon() to also start the Phase 2.3 IPC server
+  (token-enforced), and establish the real bridge from an interactive
+  terminal session to the backgrounded daemon's terminal-capture track
+  (createTerminalCapture(), Phase 5.1-5.5) via that IPC channel — e.g.
+  a thin client component that runs in the user's actual shell,
+  forwards command/exit-code events to the daemon over the token-
+  authenticated socket, and the daemon writes them via the existing,
+  already-Verified createTerminalCapture()/writeTerminalNode() path.
+- **Do NOT:** modify the terminal-capture logic itself (Phase 5.1-5.5)
+  or the IPC token/auth logic itself (Phase 2.2/2.3) — this phase wires
+  existing, tested pieces together, it does not rebuild them.
+- **Regression guard:** this touches src/daemon/lifecycle.ts (Phase
+  7.2, Verified) directly. Per the regression-guard rule, revert 7.2
+  to Built (unverified) once this phase's changes land, and re-verify
+  it (confirming fs capture still works exactly as before) alongside
+  this phase's own verification.
+- **Done when:**
+  - [ ] stenod start genuinely captures both filesystem AND terminal
+        events in the same running session — a real end-to-end test,
+        not two separate unit tests asserting each piece works in
+        isolation
+  - [ ] The IPC server is genuinely started by startDaemon() and
+        genuinely enforces the token (a connection without the correct
+        token is rejected, matching Phase 2.3's original test)
+  - [ ] stenod stop cleanly shuts down both the fs watcher and the
+        terminal bridge, no orphaned processes
+  - [ ] Existing Phase 7.2 fs-only behavior is unaffected — no
+        regression
+- **Verify:** integration test: start the daemon, run a real terminal
+  command with a real exit code through the bridge, confirm both a
+  FILE_STATE node (from a simultaneous file save) and a
+  TERMINAL_SUCCESS/TERMINAL_ERROR node land in graph_nodes in the same
+  session.
 
 ---
 
