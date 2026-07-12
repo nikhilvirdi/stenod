@@ -135,10 +135,10 @@ Update this table as work progresses. Status values: `Not Started`, `In Progress
 | 6.2 | Backpressure/overflow disk-spill handling | 6.1 | Verified |
 | 6.3 | Burst-load integration test | 6.2 | Verified |
 | 7.1 | `stenod init` (sandbox + token + service unit) | 2.2 | Verified |
-| 7.2 | `stenod start` / `stenod stop` | 6.3, 7.1 | Verified � daemon is fs-only pending Gap 3 (regression fixed) |
+| 7.2 | `stenod start` / `stenod stop` | 6.3, 7.1 | Verified — re-verified post-Phase 7.5 regression guard; fs-only behavior unaffected, IPC server now also starts/stops correctly, no regression. Confirmed by Antigravity + CI #79 (445/445). |
 | 7.3 | `stenod status` | 7.2 | Verified |
 | 7.4 | Crash recovery validation | 7.2 | Blocked (Requires Unix host) |
-| 7.5 | Wire terminal capture + IPC auth into the daemon | 7.2, 2.3, 5.3 | Not Started |
+| 7.5 | Wire terminal capture + IPC auth into the daemon | 7.2, 2.3, 5.3 | Verified — stenod attach bridges client-side PTY to daemon via IPC (final content+exitCode at shell exit only); ipc.ts onMessage hook confirmed additive-only; terminal-bridge.ts correctly bypasses createTerminalCapture(), calls writeTerminalNode() directly. Real CI #79 (ubuntu-latest): 61/61 files, 445/445 passed, including real simultaneous fs+terminal capture test and real (non-early-return) attach tests. Independently confirmed by Antigravity. Known limitations: Phase 5.4 heuristic doesn't fire for bridged sessions (documented); macOS behavior and real interactive-TTY UX remain manually unverified. |
 | 8.1 | Token counting integration | 1.6 | Verified |
 | 8.2 | Utility score calculation | 3.2 | Verified |
 | 8.3 | Causal centrality (in/out-degree) | 1.6 | Verified |
